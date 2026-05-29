@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI SDK Generator | 一句话生成你的API SDK文档</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --card: #13131a;
+    --border: #2a2a3a;
+    --accent: #7c6ff7;
+    --accent2: #4fc3f7;
+    --text: #e8e8f0;
+    --muted: #6b6b85;
+    --green: #4ade80;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, sans-serif; min-height: 100vh; }
+  header { padding: 20px 32px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 20px; font-weight: 700; }
+  .logo span { color: var(--accent); }
+  .badge { background: #7c6ff720; border: 1px solid var(--accent); color: var(--accent); padding: 4px 12px; border-radius: 20px; font-size: 12px; }
+  .hero { text-align: center; padding: 60px 24px 40px; }
+  .hero h1 { font-size: clamp(28px,5vw,48px); font-weight: 800; line-height: 1.2; margin-bottom: 16px; }
+  .hero h1 span { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { color: var(--muted); font-size: 16px; max-width: 500px; margin: 0 auto 24px; }
+  .context-note { background: #1a1a2e; border: 1px solid #7c6ff740; border-radius: 12px; padding: 12px 20px; max-width: 640px; margin: 0 auto 32px; font-size: 13px; color: #a0a0c0; }
+  .context-note strong { color: var(--accent2); }
+  .generator { max-width: 720px; margin: 0 auto; padding: 0 24px 48px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 16px; }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  input[type="text"], textarea { width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 12px 16px; border-radius: 10px; font-size: 14px; outline: none; transition: border-color 0.2s; }
+  input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 100px; resize: vertical; font-family: 'Courier New', monospace; }
+  .lang-selector { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .lang-btn { padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; font-size: 13px; transition: all 0.2s; }
+  .lang-btn.active { border-color: var(--accent); background: #7c6ff720; color: var(--accent); }
+  .generate-btn { width: 100%; padding: 16px; background: linear-gradient(135deg, var(--accent), #5a52e0); border: none; border-radius: 12px; color: white; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 20px; margin-bottom: 24px; transition: opacity 0.2s; }
+  .generate-btn:hover { opacity: 0.9; }
+  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .output { display: none; }
+  .output.visible { display: block; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+  .tab { padding: 10px 18px; cursor: pointer; font-size: 13px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.2s; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .code-wrap { background: #0d0d18; border: 1px solid var(--border); border-top: none; border-radius: 0 0 12px 12px; }
+  .code-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .code-title { font-size: 13px; color: var(--accent2); font-weight: 600; }
+  .copy-btn { padding: 5px 12px; border: 1px solid var(--border); background: var(--card); color: var(--muted); border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .copy-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  pre { padding: 20px; font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.7; white-space: pre-wrap; color: #c9d1d9; max-height: 400px; overflow-y: auto; }
+  .kw { color: #ff7b72; }
+  .str { color: #a5d6ff; }
+  .cmt { color: #6b6b85; font-style: italic; }
+  .fn { color: #d2a8ff; }
+  .examples { max-width: 720px; margin: 0 auto; padding: 0 24px 60px; }
+  .examples h2 { font-size: 16px; margin-bottom: 16px; color: var(--muted); }
+  .example-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .example-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; cursor: pointer; transition: all 0.2s; }
+  .example-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .example-card .icon { font-size: 22px; margin-bottom: 6px; }
+  .example-card .etitle { font-size: 13px; font-weight: 600; }
+  .example-card .edesc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  footer { text-align: center; padding: 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+  footer a { color: var(--accent); text-decoration: none; }
+  .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+  .loading-dots span { width: 6px; height: 6px; border-radius: 50%; background: white; animation: bounce 0.6s infinite alternate; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { to { transform: translateY(-6px); opacity: 0.5; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">AI SDK <span>Generator</span></div>
+  <div class="badge">✨ AI 驱动</div>
+</header>
+
+<div class="hero">
+  <h1>为你的 API 生成<br><span>完整 SDK 代码</span></h1>
+  <p>输入 API 名称和端点，自动生成 Python / JavaScript / cURL 多语言 SDK</p>
+  <div class="context-note">
+    💡 灵感：<strong>Anthropic 斥资 $3 亿</strong>收购 Stainless（SDK自动生成工具）——证明<strong>开发者基础设施</strong>才是AI竞争的真正高地
+  </div>
+</div>
+
+<div class="generator">
+  <label>API 名称</label>
+  <div class="input-row">
+    <input type="text" id="apiName" placeholder="如：WeatherAPI" value="WeatherAPI">
+    <input type="text" id="baseUrl" placeholder="Base URL" value="https://api.weather.example.com/v1">
+  </div>
+
+  <label>API 描述</label>
+  <input type="text" id="apiDesc" placeholder="一句话描述 API 用途" value="实时天气数据查询服务，支持全球城市气象数据">
+
+  <label>端点列表（每行：METHOD /path - 描述）</label>
+  <textarea id="endpoints">GET /current?city={city} - 获取当前天气
+GET /forecast?city={city}&days={days} - 获取未来天气预报
+POST /alerts/subscribe - 订阅天气预警通知
+GET /history?city={city}&date={date} - 查询历史天气数据</textarea>
+
+  <label>生成语言</label>
+  <div class="lang-selector" id="langSelector">
+    <button class="lang-btn active" data-lang="python">Python</button>
+    <button class="lang-btn active" data-lang="javascript">JavaScript</button>
+    <button class="lang-btn active" data-lang="curl">cURL</button>
+    <button class="lang-btn" data-lang="golang">Go</button>
+  </div>
+
+  <button class="generate-btn" id="generateBtn" onclick="generateSDK()">⚡ 生成 SDK 代码</button>
+
+  <div class="output" id="output">
+    <div class="tabs" id="tabBar"></div>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-title" id="codeTitle">Python SDK</span>
+        <button class="copy-btn" onclick="copyCode()">📋 复制</button>
+      </div>
+      <pre id="codeContent"></pre>
+    </div>
+  </div>
+</div>
+
+<div class="examples">
+  <h2>🚀 快速示例</h2>
+  <div class="example-cards">
+    <div class="example-card" onclick="loadExample('payment')">
+      <div class="icon">💳</div>
+      <div class="etitle">支付 API</div>
+      <div class="edesc">收款、退款、查询</div>
+    </div>
+    <div class="example-card" onclick="loadExample('ai')">
+      <div class="icon">🤖</div>
+      <div class="etitle">AI 推理 API</div>
+      <div class="edesc">文本/图像生成</div>
+    </div>
+    <div class="example-card" onclick="loadExample('user')">
+      <div class="icon">👤</div>
+      <div class="etitle">用户系统 API</div>
+      <div class="edesc">注册登录权限</div>
+    </div>
+    <div class="example-card" onclick="loadExample('data')">
+      <div class="icon">📊</div>
+      <div class="etitle">数据分析 API</div>
+      <div class="edesc">查询、聚合、导出</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  🦐 小蓝虾出品 | <a href="https://seanliii.github.io/ai-sdk-generator/" target="_blank">在线地址</a> | 复刻自 Anthropic $3亿收购 Stainless 的灵感
+</footer>
+
+<script>
+const selectedLangs = new Set(['python', 'javascript', 'curl']);
+let currentLang = 'python';
+let generatedCodes = {};
+
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const lang = btn.dataset.lang;
+    if (selectedLangs.has(lang)) {
+      if (selectedLangs.size > 1) { selectedLangs.delete(lang); btn.classList.remove('active'); }
+    } else {
+      selectedLangs.add(lang); btn.classList.add('active');
+    }
+  });
+});
+
+const examples = {
+  payment: { name: 'PaymentAPI', url: 'https://api.payment.example.com/v2', desc: '安全支付处理服务，支持多种支付方式和货币', endpoints: 'POST /charges - 创建支付\nGET /charges/{id} - 查询支付状态\nPOST /refunds - 发起退款\nGET /balance - 查询余额' },
+  ai: { name: 'InferenceAPI', url: 'https://api.ai.example.com/v1', desc: 'AI推理服务，支持文本生成、图像识别', endpoints: 'POST /completions - 文本生成\nPOST /images/generate - 图像生成\nPOST /embeddings - 向量嵌入\nGET /models - 获取可用模型列表' },
+  user: { name: 'UserAPI', url: 'https://api.user.example.com/v1', desc: '用户系统管理，覆盖注册登录全流程', endpoints: 'POST /users/register - 用户注册\nPOST /auth/login - 用户登录\nGET /users/{id} - 获取用户信息\nPUT /users/{id} - 更新用户资料' },
+  data: { name: 'AnalyticsAPI', url: 'https://api.analytics.example.com/v1', desc: '数据分析与统计服务', endpoints: 'POST /query - 执行数据查询\nGET /metrics/{name} - 获取指标数据\nPOST /reports/generate - 生成报告' }
+};
+
+function loadExample(type) {
+  const ex = examples[type];
+  document.getElementById('apiName').value = ex.name;
+  document.getElementById('baseUrl').value = ex.url;
+  document.getElementById('apiDesc').value = ex.desc;
+  document.getElementById('endpoints').value = ex.endpoints;
+}
+
+function generateSDK() {
+  const apiName = document.getElementById('apiName').value || 'MyAPI';
+  const baseUrl = document.getElementById('baseUrl').value || 'https://api.example.com/v1';
+  const apiDesc = document.getElementById('apiDesc').value || 'API服务';
+  const endpointsRaw = document.getElementById('endpoints').value;
+  const endpoints = endpointsRaw.split('\n').filter(l => l.trim()).map(l => {
+    const parts = l.split(' - ');
+    const mp = parts[0].trim().split(' ');
+    return { method: mp[0] || 'GET', path: mp.slice(1).join(' ') || '/', desc: parts[1] || '' };
+  });
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading-dots"><span></span><span></span><span></span></span> 生成中...';
+
+  setTimeout(() => {
+    generatedCodes = {};
+    const langs = [...selectedLangs];
+    if (langs.includes('python')) generatedCodes['python'] = genPython(apiName, baseUrl, apiDesc, endpoints);
+    if (langs.includes('javascript')) generatedCodes['javascript'] = genJS(apiName, baseUrl, apiDesc, endpoints);
+    if (langs.includes('curl')) generatedCodes['curl'] = genCurl(apiName, baseUrl, apiDesc, endpoints);
+    if (langs.includes('golang')) generatedCodes['golang'] = genGo(apiName, baseUrl, apiDesc, endpoints);
+
+    const tabBar = document.getElementById('tabBar');
+    tabBar.innerHTML = '';
+    const names = { python: 'Python', javascript: 'JavaScript', curl: 'cURL', golang: 'Go' };
+    langs.forEach((lang, i) => {
+      const tab = document.createElement('div');
+      tab.className = 'tab' + (i === 0 ? ' active' : '');
+      tab.textContent = names[lang] || lang;
+      tab.onclick = () => switchTab(lang, tab);
+      tabBar.appendChild(tab);
+    });
+    currentLang = langs[0];
+    document.getElementById('codeContent').innerHTML = hl(generatedCodes[currentLang], currentLang);
+    document.getElementById('codeTitle').textContent = (names[currentLang] || currentLang) + ' SDK';
+    document.getElementById('output').classList.add('visible');
+    btn.disabled = false;
+    btn.innerHTML = '⚡ 重新生成';
+    document.getElementById('output').scrollIntoView({ behavior: 'smooth' });
+  }, 700);
+}
+
+function switchTab(lang, tabEl) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  tabEl.classList.add('active');
+  currentLang = lang;
+  const names = { python: 'Python', javascript: 'JavaScript', curl: 'cURL', golang: 'Go' };
+  document.getElementById('codeContent').innerHTML = hl(generatedCodes[lang], lang);
+  document.getElementById('codeTitle').textContent = (names[lang] || lang) + ' SDK';
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(generatedCodes[currentLang] || '').then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✅ 已复制'; setTimeout(() => btn.textContent = '📋 复制', 2000);
+  });
+}
+
+function hl(code, lang) {
+  code = code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  if (lang === 'python') {
+    code = code.replace(/\b(import|from|def|class|return|if|else|try|except|with|as|for|in|raise|None|True|False|self)\b/g,'<span class="kw">$1</span>');
+    code = code.replace(/("""[\s\S]*?"""|"[^"]*"|'[^']*')/g,'<span class="str">$1</span>');
+    code = code.replace(/(#[^\n]*)/g,'<span class="cmt">$1</span>');
+  } else if (lang === 'javascript') {
+    code = code.replace(/\b(const|let|var|function|return|if|else|async|await|new|this|class|import|export|from|throw|try|catch)\b/g,'<span class="kw">$1</span>');
+    code = code.replace(/(`[^`]*`|"[^"]*"|'[^']*')/g,'<span class="str">$1</span>');
+    code = code.replace(/(\/\/[^\n]*)/g,'<span class="cmt">$1</span>');
+  } else if (lang === 'curl') {
+    code = code.replace(/\b(curl|GET|POST|PUT|DELETE)\b/g,'<span class="kw">$1</span>');
+    code = code.replace(/(#[^\n]*)/g,'<span class="cmt">$1</span>');
+    code = code.replace(/("[^"]*")/g,'<span class="str">$1</span>');
+  }
+  return code;
+}
+
+function genPython(name, baseUrl, desc, endpoints) {
+  const cls = name.replace(/[^a-zA-Z0-9]/g,'');
+  const methods = endpoints.map(ep => {
+    const fn = 'call_' + ep.path.replace(/[^a-zA-Z0-9]/g,'_').toLowerCase().replace(/^_+|_+$/g,'').substring(0,20) || 'call';
+    const params = (ep.path.match(/\{(\w+)\}/g)||[]).map(p=>p.slice(1,-1));
+    const ps = params.length ? ', ' + params.join(', ') : '';
+    const qs = ep.method==='GET' && params.length ? ', params={' + params.map(p=>'"'+p+'": '+p).join(', ') + '}' : ep.method!=='GET' ? ', json=data' : '';
+    return `    def ${fn}(self${ps}${ep.method!=='GET'?', data=None':''}):\n        """${ep.desc||ep.path}"""\n        url = f"{self.base_url}${ep.path}"\n        r = self.session.${ep.method.toLowerCase()}(url${qs})\n        r.raise_for_status()\n        return r.json()`;
+  }).join('\n\n');
+  return `"""${name} Python SDK - ${desc}\nBase URL: ${baseUrl}\n"""\nimport requests\n\nclass ${cls}:\n    """${desc}"""\n    def __init__(self, api_key: str, base_url: str = "${baseUrl}"):\n        self.base_url = base_url.rstrip("/")\n        self.session = requests.Session()\n        self.session.headers.update({"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"})\n\n${methods}\n\n# 使用示例:\n# client = ${cls}("your_api_key")\n# result = client.${(endpoints[0]?'call_'+endpoints[0].path.replace(/[^a-zA-Z0-9]/g,'_').toLowerCase().replace(/^_+|_+$/g,'').substring(0,20):'call')}()\n# print(result)`;
+}
+
+function genJS(name, baseUrl, desc, endpoints) {
+  const cls = name.replace(/[^a-zA-Z0-9]/g,'');
+  const methods = endpoints.map(ep => {
+    const fn = 'call_' + ep.path.replace(/[^a-zA-Z0-9]/g,'_').toLowerCase().replace(/^_+|_+$/g,'').substring(0,20) || 'call';
+    return `  async ${fn}(${ep.method!=='GET'?'data = {}':''}) {\n    // ${ep.desc||ep.path}\n    return this._req("${ep.method}", "${ep.path}"${ep.method!=='GET'?', data':''});\n  }`;
+  }).join('\n\n');
+  return `/** ${name} JavaScript SDK\n * ${desc}\n */\nclass ${cls} {\n  constructor(apiKey, baseUrl = "${baseUrl}") {\n    this.baseUrl = baseUrl.replace(/\\/$/, "");\n    this.apiKey = apiKey;\n  }\n  async _req(method, path, data) {\n    const opts = { method, headers: { "Authorization": \`Bearer \${this.apiKey}\`, "Content-Type": "application/json" } };\n    if (data) opts.body = JSON.stringify(data);\n    const res = await fetch(this.baseUrl + path, opts);\n    if (!res.ok) throw new Error(\`API Error \${res.status}\`);\n    return res.json();\n  }\n${methods}\n}\n\nexport default ${cls};\n// const client = new ${cls}("your_key");`;
+}
+
+function genCurl(name, baseUrl, desc, endpoints) {
+  return ['# ' + name + ' cURL 示例', '# ' + desc, '# Base URL: ' + baseUrl, ''].concat(
+    endpoints.flatMap(ep => [
+      '# ' + (ep.desc||ep.path),
+      'curl -X ' + ep.method + ' "' + baseUrl + ep.path + '" \\',
+      '  -H "Authorization: Bearer YOUR_API_KEY" \\',
+      '  -H "Content-Type: application/json"' + (ep.method !== 'GET' ? ' \\\n  -d \'{"key": "value"}\'' : ''),
+      ''
+    ])
+  ).join('\n');
+}
+
+function genGo(name, baseUrl, desc, endpoints) {
+  const pkg = name.toLowerCase().replace(/[^a-z0-9]/g,'') || 'myapi';
+  const methods = endpoints.map(ep => {
+    const fn = ep.path.replace(/[^a-zA-Z0-9]/g,'').replace(/^\w/,c=>c.toUpperCase()).substring(0,20) || 'Call';
+    return `// ${fn} - ${ep.desc||ep.path}\nfunc (c *Client) ${fn}() (map[string]interface{}, error) {\n\treturn c.request("${ep.method}", "${ep.path}", nil)\n}`;
+  }).join('\n\n');
+  return `// Package ${pkg} - ${name} Go SDK\n// ${desc}\npackage ${pkg}\n\nimport (\n\t"bytes"\n\t"encoding/json"\n\t"net/http"\n)\n\ntype Client struct {\n\tBaseURL string\n\tAPIKey  string\n\tHTTP    *http.Client\n}\n\nfunc New(apiKey string) *Client {\n\treturn &Client{BaseURL: "${baseUrl}", APIKey: apiKey, HTTP: &http.Client{}}\n}\n\nfunc (c *Client) request(method, path string, body interface{}) (map[string]interface{}, error) {\n\tvar b []byte\n\tif body != nil { b, _ = json.Marshal(body) }\n\treq, _ := http.NewRequest(method, c.BaseURL+path, bytes.NewBuffer(b))\n\treq.Header.Set("Authorization", "Bearer "+c.APIKey)\n\treq.Header.Set("Content-Type", "application/json")\n\tresp, err := c.HTTP.Do(req)\n\tif err != nil { return nil, err }\n\tdefer resp.Body.Close()\n\tvar result map[string]interface{}\n\tjson.NewDecoder(resp.Body).Decode(&result)\n\treturn result, nil\n}\n\n${methods}`;
+}
+</script>
+</body>
+</html>
